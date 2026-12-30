@@ -5,7 +5,6 @@ package slackExt
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/slack-go/slack"
@@ -46,5 +45,5 @@ func (q *queriesImpl) FindUserGroupByField(ctx context.Context, field, value str
 		}
 	}
 
-	return slack.UserGroup{}, fmt.Errorf("no usergroup with %s %q found", field, value)
+	return slack.UserGroup{}, &UserGroupNotFoundError{Field: field, Value: value}
 }

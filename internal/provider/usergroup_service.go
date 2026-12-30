@@ -5,6 +5,7 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -146,7 +147,7 @@ func (s *userGroupServiceImpl) CheckConflicts(ctx context.Context, resourceID, n
 	conflict := func(field, val string) error {
 		existing, errLookup := s.queries.FindUserGroupByField(ctx, field, val, includeDisabled)
 		if errLookup != nil {
-			if !strings.Contains(errLookup.Error(), "no usergroup with "+field) {
+			if _, notFound := errors.AsType[*slackExt.UserGroupNotFoundError](errLookup); !notFound {
 				return fmt.Errorf("error checking %s conflict\n%s", field, errLookup.Error())
 			}
 			return nil

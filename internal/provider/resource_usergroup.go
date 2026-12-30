@@ -5,7 +5,10 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
+
+	"github.com/essent/terraform-provider-slack/internal/slackExt"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -201,11 +204,15 @@ func (r *UserGroupResource) Read(ctx context.Context, req resource.ReadRequest, 
 	}
 
 	grp, err := r.service.ReadGroup(ctx, state.ID.ValueString())
-	if err != nil {
+	if _, notFound := errors.AsType[*slackExt.UserGroupNotFoundError](err); notFound {
 		tflog.Warn(ctx, "Usergroup not found in Slack; removing from state", map[string]interface{}{
 			"id": state.ID.ValueString(),
 		})
 		resp.State.RemoveResource(ctx)
+		return
+	}
+	if err != nil {
+		resp.Diagnostics.AddError("Read Error", err.Error())
 		return
 	}
 

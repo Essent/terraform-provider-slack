@@ -17,7 +17,12 @@ type dependenciesImpl struct {
 }
 
 func (d *dependenciesImpl) CreateSlackClient(token string) slackExt.Client {
-	return slackExt.New(slack.New(token))
+	retry := slack.DefaultRetryConfig()
+	retry.Handlers = []slack.RetryHandler{
+		slack.NewConnectionErrorRetryHandler(),
+		slack.NewServerErrorRetryHandler(retry),
+	}
+	return slackExt.New(slack.New(token, slack.OptionRetryConfig(retry)))
 }
 
 func (d *dependenciesImpl) CreateSlackQueries(client slackExt.Client) slackExt.Queries {
