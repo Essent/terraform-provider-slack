@@ -56,6 +56,39 @@ func Test_Resource_UserGroup(t *testing.T) {
 	})
 }
 
+func Test_Resource_UserGroup_KeepsSlackChannels_WhenChannelsNotConfigured(t *testing.T) {
+	testConfig(t, tr.TestStep{
+		// arrange
+		PreConfig: func() {
+			ub := tb.NewUsergroupBuilder().WithName("<NAME>").WithHandle("<HANDLE>")
+			ub.WithID("<ID>").WithChannels([]string{"<CHANNEL_1>", "<CHANNEL_2>"})
+			u := ub.Build()
+
+			m := tb.MockSlackClient()
+			m.EXPECT().CreateUserGroup(gomock.Any(), gomock.Any()).Return(*u, nil).AnyTimes()
+			m.EXPECT().UpdateUserGroupMembers(gomock.Any(), gomock.Any(), gomock.Any()).Return(*u, nil).AnyTimes()
+			m.EXPECT().GetUserGroups(gomock.Any(), gomock.Any()).Return([]slack.UserGroup{*u}, nil).AnyTimes()
+			m.EXPECT().DisableUserGroup(gomock.Any(), gomock.Any()).Return(*u, nil).AnyTimes()
+		},
+		Config: `
+			provider slack {
+				slack_token = "<SLACK_TOKEN>"
+			}
+
+			resource "slack_usergroup" "group" {
+				name = "<NAME>"
+				handle = "<HANDLE>"
+			}
+		`,
+		// assert
+		Check: tr.ComposeTestCheckFunc(
+			tr.TestCheckResourceAttrWith("slack_usergroup.group", "channels.#", tb.ExpectString("2")),
+			tr.TestCheckResourceAttrWith("slack_usergroup.group", "channels.0", tb.ExpectString("<CHANNEL_1>")),
+			tr.TestCheckResourceAttrWith("slack_usergroup.group", "channels.1", tb.ExpectString("<CHANNEL_2>")),
+		),
+	})
+}
+
 func Test_Resource_UserGroup_Error_WhenSlackClientNil(t *testing.T) {
 	// arrange
 	res := &resource.ConfigureResponse{}
